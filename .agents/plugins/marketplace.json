@@ -1,0 +1,20 @@
+{
+  "name": "affirun",
+  "interface": {
+    "displayName": "Affirun"
+  },
+  "plugins": [
+    {
+      "name": "affirun",
+      "source": {
+        "source": "local",
+        "path": "./plugins/affirun-codex"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

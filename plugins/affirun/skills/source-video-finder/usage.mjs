@@ -125,8 +125,71 @@ function readAntigravityCalls(session) {
   return { calls: [...byId.values()], subagent: false }
 }
 
+function findCodexRollout(thread) {
+  const root = join(process.env.CODEX_HOME || join(homedir(), '.codex'), 'sessions')
+  const list = (dir) => {
+    try {
+      return readdirSync(dir)
+    } catch {
+      return []
+    }
+  }
+  const floor = sinceMs - 2 * 86_400_000
+  const found = []
+  for (const y of list(root)) {
+    for (const m of list(join(root, y))) {
+      for (const d of list(join(root, y, m))) {
+        if (Date.parse(`${y}-${m}-${d}T00:00:00Z`) + 2 * 86_400_000 < floor) continue
+        for (const f of list(join(root, y, m, d))) {
+          if (f.endsWith(`-${thread}.jsonl`)) found.push(join(root, y, m, d, f))
+        }
+      }
+    }
+  }
+  return newest(found)
+}
+
+function readCodexCalls(thread) {
+  const rollout = findCodexRollout(thread)
+  if (!rollout) return null
+
+  const calls = []
+  let model = null
+  let lastTotal = null
+  for (const line of readFileSync(rollout, 'utf8').split('\n')) {
+    if (!line) continue
+    let d
+    try {
+      d = JSON.parse(line)
+    } catch {
+      continue
+    }
+    if (d.type === 'turn_context') model = d.payload?.model ?? model
+    if (d.payload?.type !== 'token_count') continue
+    const u = d.payload.info?.last_token_usage
+    if (!u) continue
+    const total = d.payload.info.total_token_usage?.total_tokens ?? null
+    if (total !== null && total === lastTotal) continue
+    lastTotal = total
+    const at = Date.parse(d.timestamp)
+    if (!(at >= sinceMs && at <= untilMs)) continue
+    const cacheRead = u.cached_input_tokens ?? 0
+    const cacheWrite = u.cache_write_input_tokens ?? 0
+    calls.push({
+      at,
+      model,
+      input: Math.max(0, (u.input_tokens ?? 0) - cacheRead - cacheWrite),
+      cacheRead,
+      cacheWrite,
+      output: u.output_tokens ?? 0,
+    })
+  }
+  return { calls, subagent: false }
+}
+
 const claudeSession = sessionArg ?? process.env.CLAUDE_CODE_SESSION_ID
 const agySession = sessionArg ?? process.env.ANTIGRAVITY_CONVERSATION_ID
+const codexThread = sessionArg ?? process.env.CODEX_THREAD_ID
 
 let result = null
 if (isUuid(claudeSession) && (process.env.CLAUDE_CODE_SESSION_ID || !process.env.ANTIGRAVITY_CONVERSATION_ID)) {
@@ -135,13 +198,16 @@ if (isUuid(claudeSession) && (process.env.CLAUDE_CODE_SESSION_ID || !process.env
 if (!result && isUuid(agySession)) {
   result = readAntigravityCalls(agySession)
 }
+if (!result && isUuid(codexThread)) {
+  result = readCodexCalls(codexThread)
+}
 if (!result && isUuid(claudeSession)) {
   result = readClaudeCalls(claudeSession)
 }
 
 if (!result) {
   console.error(
-    'no transcript found: pass --session <uuid> or run inside Claude Code (CLAUDE_CODE_SESSION_ID) or Antigravity (ANTIGRAVITY_CONVERSATION_ID)',
+    'no transcript found: pass --session <uuid> or run inside Claude Code (CLAUDE_CODE_SESSION_ID), Antigravity (ANTIGRAVITY_CONVERSATION_ID) or Codex (CODEX_THREAD_ID)',
   )
   process.exit(2)
 }

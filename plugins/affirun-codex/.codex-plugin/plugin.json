@@ -1,0 +1,31 @@
+{
+  "name": "affirun",
+  "description": "Find the source footage and the Coupang product behind a viral reel, in your own Chrome, and save both to your Affirun account.",
+  "author": {
+    "name": "Affirun",
+    "url": "https://affirun.com"
+  },
+  "homepage": "https://affirun.com",
+  "repository": "https://github.com/affirun/claude-plugins",
+  "license": "Proprietary",
+  "keywords": ["affirun", "coupang", "reels", "douyin", "tiktok", "rednote"],
+  "skills": "./skills/",
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "interface": {
+    "displayName": "Affirun",
+    "shortDescription": "Find a reel's source videos and Coupang product",
+    "longDescription": "Give Codex a viral product reel. It searches TikTok, Douyin, RedNote and Instagram in your own Chrome (or Ego Lite) for the footage the reel was cut from, finds the Coupang product it sells, and saves both to your Affirun account (벤치마킹 > 원본 찾기).",
+    "developerName": "Affirun",
+    "category": "Productivity",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "websiteURL": "https://affirun.com",
+    "privacyPolicyURL": "https://affirun.com/legal/privacy",
+    "termsOfServiceURL": "https://affirun.com/legal/terms",
+    "defaultPrompt": [
+      "이 릴스 원본 영상 찾아줘 https://www.instagram.com/reel/<code>/",
+      "이 릴스 쿠팡 상품 찾아줘 https://www.instagram.com/reel/<code>/"
+    ],
+    "logo": "./.codex-plugin/icon.png",
+    "composerIcon": "./.codex-plugin/icon.png"
+  }
+}

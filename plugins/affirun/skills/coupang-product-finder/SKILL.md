@@ -17,9 +17,10 @@ What the data says (local, 2026-11-18, 1,812 breakout reels of the last 60 days)
 ## Rules
 
 - **Check access first, before any browser step.** This skill needs the affirun MCP and an Affirun **Business** plan. Call `get_account_overview`:
-  - the tool is missing: the affirun MCP is not connected. Ask the user to connect it (Claude Code: `/mcp`, pick `affirun`, sign in; Antigravity: Customizations > Installed > Affirun, sign in) and stop.
+  - the tool is missing: the affirun MCP is not connected. Ask the user to connect it (Claude Code: `/mcp`, pick `affirun`, sign in; Antigravity: Customizations > Installed > Affirun, sign in; Codex: run `codex mcp login affirun` in a terminal, sign in, then start a new chat) and stop.
   - `sourceFinder` is not `true`: stop. Tell the user, in Korean, that 쿠팡 상품 찾기 is a Business feature and that they can change plans at 설정 > 결제 (`https://affirun.com/dashboard/settings/billing`). Do not search, do not run the lookups, do not make a page.
   - Any finder tool that answers `payment_required` later: stop the same way and pass on its message.
+- **A sandboxed shell** (Antigravity, Codex): run `resolve.mjs` and every `curl` outside the sandbox on the first try (Antigravity: `BypassSandbox: true`; Codex: ask for escalated permissions); inside it they fail with `fetch failed` or `Could not resolve host`.
 - **Never hand over the owner's affiliate link.** `link.coupang.com/a/...`, a storefront `landingUrl`, a `moneying.biz/l/...` address all pay the account you are reading. Report only the clean address the script prints as `productUrl` (`https://www.coupang.com/vp/products/<id>?itemId=..`, with `vendorItemId` when the source had one; without it is fine).
 - **Do not open the owner's short links in the user's browser.** That sets the owner's affiliate cookie in the user's Chrome. The script resolves them by reading one redirect header without loading the page. Each resolve still counts as a click for the owner: `--number` resolves its matches for you (at most 3); for anything else resolve only the block you picked.
 - **A match is not a product until its picture matches the reel.** This holds for a number match too. A caption number on an old page returns a clean address for the wrong thing (test: `--number 57` gave a wall desk for a skincare reel).
