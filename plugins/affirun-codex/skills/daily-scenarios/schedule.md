@@ -7,28 +7,14 @@ Read this when the user asks to set the daily run up as a scheduled task ("매�
 - **On the computer whose browser is signed in.** The source finder drives that browser, and its downloader extension fetches the videos. A cloud routine cannot reach either, so do not offer one.
 - **An empty folder of its own** (for example `~/affirun-daily`). A project folder puts that project's instructions into every call of a run that makes hundreds of calls, and the finder's working files (`./.source-finder/<reel code>/`) land in whatever folder the task runs in.
 - **A strong model for the task itself.** Unlike the source find queue, this task does the judging: which topics, which clips, how to answer a paused scenario. A small model saves little here and chooses worse.
-- **A permission mode that does not stop to ask.** A prompt nobody answers stalls the run until someone opens it. Either pick a mode that does not ask for the tools this skill uses, or add allow rules for them in `~/.claude/settings.json`: the affirun MCP tools, the shell (`node`, `curl`, `ffmpeg`, `ego-browser`, `cat`, `ls`, `mkdir`, `sleep`), file writes under `~/.config/affirun`, and the browser tools.
+- **A permission mode that does not stop to ask.** A prompt nobody answers stalls the run until someone opens it. Either pick a mode that does not ask for the tools this skill uses, or add allow rules for them in `~/.claude/settings.json`: the affirun MCP tools, the shell (`node`, `curl`, `ffmpeg`, `ego-browser`, `cat`, `ls`, `mkdir`, `sleep`), file writes under `~/.config/affirun` (the fallback log), and the browser tools.
 - **Once a day, at a time the computer is awake and the browser is not in use.** A run takes 60 to 90 minutes for five topics: the finder works in the browser the whole time. Early morning before the user sits down (`0 7 * * *`) is the usual choice.
 
-## The settings file
+## The settings
 
-Optional, at `~/.config/affirun/daily-scenarios.json`. Offer to write it from what the user tells you; without it the run uses the default account profile and five topics.
+They live in the app: 벤치마킹 > 매일 시나리오 (the `settingsUrl` that `get_daily_scenario_settings` returns). There the user turns each account profile on, picks how many scenarios a day (1 to 10), and writes the account's topic, what to avoid and its reference accounts under 계정 설명. Each run reads them when it starts, so a change counts from the next run, and its results show up on the same page.
 
-```json
-{
-  "accounts": [
-    {
-      "profile": "account profile name",
-      "count": 5,
-      "topic": "what this account posts, in the user's words",
-      "avoid": "what it never posts",
-      "referenceAccounts": ["handle", "handle"]
-    }
-  ]
-}
-```
-
-`topic` and `referenceAccounts` matter most: they are what the run screens reels against. The handles should be on the user's benchmark list, or their reels are not in the feed.
+Send the user there rather than writing a local file. `topic` and the reference accounts matter most: they are what the run screens reels against. The reference accounts should be on the user's benchmark list, or their reels are not in the feed.
 
 ## The prompt
 
@@ -38,7 +24,7 @@ daily-scenarios 스킬로 오늘의 시나리오를 만들어 줘.
 찾는 에이전트의 모델은 opus.
 ```
 
-Add a line such as `계정 프로필은 <이름>, 3개만.` to override the settings file for this task.
+Add a line such as `계정 프로필은 <이름>, 3개만.` to override the app's settings for this task.
 
 ## Claude desktop app
 

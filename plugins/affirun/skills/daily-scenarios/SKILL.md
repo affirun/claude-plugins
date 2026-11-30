@@ -25,38 +25,30 @@ Your first call is the affirun MCP tool `get_account_overview`. Stop with one li
 - `sourceFinder` is not `true` (Business plan needed), or the credit balance is too low to start a scenario;
 - your tool list has no `create_scenario_from_sources` (the feature is not on for this account, or the plugin is older than it). Stop before finding anything: sources without scenarios are not what this run is for.
 
-Then one shell command reads three things:
+Then two reads, in one message:
+
+- `get_daily_scenario_settings`: the user's standing brief, kept in the app (벤치마킹 > 매일 시나리오). `accounts` are the account profiles; run only those with `enabled: true`, each for its own `count`. `userContent.topic`, `userContent.avoid` and `referenceAccounts` are the user's description of that account. `recentRuns` are what earlier runs picked and turned down.
+- One shell command for the saved browser and the older local files:
 
 ```bash
-cat ~/.config/affirun/source-finder.json; echo ---; cat ~/.config/affirun/daily-scenarios.json; echo ---; ls ~/.config/affirun/daily-scenarios/runs 2>/dev/null | tail -14
+cat ~/.config/affirun/source-finder.json; echo ---; cat ~/.config/affirun/daily-scenarios.json 2>/dev/null; echo ---; ls ~/.config/affirun/daily-scenarios/runs 2>/dev/null | tail -7
 ```
 
 - `source-finder.json` is the saved browser. Missing or without a profile: this run cannot find sources. Still do step 3's carry-overs (they need no browser), then report `브라우저가 정해지지 않았어요. Claude 에서 원본 찾기를 한 번 직접 돌려 브라우저를 골라 주세요.`
-- `daily-scenarios.json` is the user's standing brief. All of it is optional:
+- Which accounts, in this order of precedence:
+  1. Numbers or a profile named in the request that started you.
+  2. The app, when `configured` is true: the enabled accounts, in the order listed. Configured with none enabled: end the run with one line, `매일 시나리오에 켠 계정이 없어요`, and the settings link.
+  3. Only when `configured` is false, or your tool list has no `get_daily_scenario_settings` (an older server): the older local file `daily-scenarios.json` (same fields: `profile`, `instagram`, `count`, `topic`, `avoid`, `referenceAccounts`), and the report ends with one line saying the settings now live in the app (`settingsUrl`).
+  4. Neither: one account, the default account profile, `count` 5.
 
-```json
-{
-  "accounts": [
-    {
-      "profile": "account profile name or id",
-      "instagram": "the account's Instagram handle, used to find the profile when the name does not match",
-      "count": 5,
-      "topic": "what this account posts, in the user's words",
-      "avoid": "what it never posts",
-      "referenceAccounts": ["handle", "handle"]
-    }
-  ]
-}
-```
-
-  No file: one account, the default account profile, `count` 5. Numbers or a profile named in the request that started you win over the file. Several accounts: do steps 2 to 9 per account, in order, and stop taking new topics when the day's scenario cap (`capsToday.scenario` in the overview) is used up.
-- The run logs are what earlier runs picked and turned down. Read the last 7 (one `cat` for all of them) and keep two lists: reels and products already decided (picked or rejected with a lasting reason), and sessions that were found but never became a scenario.
+  Several accounts: do steps 2 to 9 per account, in order, and stop taking new topics when the day's scenario cap (`capsToday.scenario` in the overview) is used up.
+- The run logs are `recentRuns`, plus the local files under `runs/` from before the app kept them (read the ones from the last 7 days, one `cat` for all). Keep two lists: reels and products already decided (picked or rejected with a lasting reason), and sessions that were found but never became a scenario.
 
 ## 2. Know the account
 
-Call `list_account_profiles` and take the profile the settings name: by id, by name, or the one whose `instagramAccountId` is the account with the settings' `instagram` handle in the overview. Settings that name an account you cannot match end the run with one line: never fall back to another account's profile. Only settings that name no account use the profile with `isDefault`. No profiles at all: go on without one and say so in the report.
+Call `list_account_profiles` and take the profile the settings name: from the app this is the `accountProfileId`; from the local file it is by id, by name, or the one whose `instagramAccountId` is the account with the file's `instagram` handle in the overview. Settings that name an account you cannot match end the run with one line: never fall back to another account's profile. Only settings that name no account use the profile with `isDefault`. No profiles at all: go on without one and say so in the report.
 
-You need a one-paragraph picture of the account before you can screen anything: what it shows, to whom, what it sends people to. Take it from the settings' `topic` when there is one. Otherwise build it from the profile name, its `contentCategories`, and what the account actually posted: `get_post_performance` for the profile's `instagramAccountId` over 90 days. A profile without an `instagramAccountId` and settings without a `topic` leave you nothing to screen against: use the profile's name and writing guide name as the topic, pick fewer (3), and say in the report that the account's topic was a guess and where to set it (`~/.config/affirun/daily-scenarios.json`). Note which of its own posts drew comments and DMs: those product types are proven for this audience, and their captions are also your list of what the account already posted.
+You need a one-paragraph picture of the account before you can screen anything: what it shows, to whom, what it sends people to. Take it from the settings' `topic` when there is one. Otherwise build it from the profile name, its `contentCategories`, and what the account actually posted: `get_post_performance` for the profile's `instagramAccountId` over 90 days. A profile without an `instagramAccountId` and settings without a `topic` leave you nothing to screen against: use the profile's name and writing guide name as the topic, pick fewer (3), and say in the report that the account's topic was a guess and that it is set under 계정 설명 on the settings page (`settingsUrl`). Note which of its own posts drew comments and DMs: those product types are proven for this audience, and their captions are also your list of what the account already posted.
 
 ## 3. What is already done
 
@@ -191,18 +183,19 @@ Wording, rhythm and style that are merely not to your taste are the user's call:
 
 ## 10. Log and report
 
-Write the run log first (one `mkdir -p` and one file write), so tomorrow's run knows what today decided:
-
-`~/.config/affirun/daily-scenarios/runs/<YYYY-MM-DD>.json`
+Save the run first, one `save_daily_scenario_run` per account, so the user sees it in the app and tomorrow's run knows what today decided:
 
 ```json
 {
-  "date": "2026-11-27",
-  "account": "profile name",
-  "picks": [{ "reel": "code", "product": "…", "why": "…", "sessionId": "…", "scenarioJobId": "…", "outcome": "scenario | weak_scenario | no_sources | not_enough_video | failed | paused" }],
-  "rejected": [{ "reel": "code", "product": "…", "why": "…", "lasting": true }]
+  "accountProfileId": "…",
+  "picks": [{ "reel": "code", "product": "…", "why": "…", "sessionId": "…", "scenarioJobId": "…", "outcome": "scenario | weak_scenario | no_sources | not_enough_video | failed | paused", "coupang": "the product carried, or 쿠팡 상품 없음", "checks": "확인할 것" }],
+  "rejected": [{ "reel": "code", "product": "…", "why": "…", "lasting": true }],
+  "notes": ["anything the user should fix, such as a reference account that is not on the benchmark list"],
+  "summary": "one line of totals"
 }
 ```
+
+Write `product`, `why`, `checks`, `notes` and `summary` in Korean: this is what the user reads on the page. `why` is the reason it was picked for a finished one and the reason it stopped for one that did not finish. Saving again for the same profile and day replaces that day, so a second run on the same day sends the first run's picks and rejected too (from `recentRuns`). The tool missing or failing: write the same object to `~/.config/affirun/daily-scenarios/runs/<YYYY-MM-DD>.json` (one `mkdir -p`, one file write) and say so in the report.
 
 `lasting: true` is for reasons that will still hold tomorrow (does not fit the account, cannot be sourced, unsafe). A reel rejected only for today's spread is not lasting and may come back.
 
@@ -211,5 +204,6 @@ Then reply in Korean, short, built for a one-minute check:
 - One block per finished scenario (finished by step 9's look, not merely completed): its title and link, the reel it came from and the one-line reason it was picked, the clips used (how many, same shoot or not, the lowest quality among them, and which need caption cleanup: `보정 필요`), the Coupang product carried or `쿠팡 상품 없음`, any pause you answered and how, any revision you applied, and `확인할 것`: the one or two things you are least sure of.
 - Then the topics that did not finish, one line each with why.
 - Then one line of totals: scenarios made of `count`, source finds run, what stopped the run early if anything.
+- Last, the settings page link (`settingsUrl`), where the same results are kept.
 
 Say plainly what failed. A run that made two of five is reported as two of five.
