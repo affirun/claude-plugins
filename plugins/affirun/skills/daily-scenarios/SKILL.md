@@ -27,7 +27,7 @@ Your first call is the affirun MCP tool `get_account_overview`. Stop with one li
 
 Then two reads, in one message:
 
-- `get_daily_scenario_settings`: the user's standing brief, kept in the app (벤치마킹 > 매일 시나리오). `accounts` are the account profiles; run only those with `enabled: true`, each for its own `count`. `userContent.topic`, `userContent.avoid` and `referenceAccounts` are the user's description of that account. `recentRuns` are what earlier runs picked and turned down.
+- `get_daily_scenario_settings`: the user's standing brief, kept in the app (벤치마킹 > 매일 시나리오). `accounts` are the account profiles; run only those with `enabled: true`, each for its own `count`. `userContent.topic`, `userContent.avoid` and `referenceAccounts` are the user's description of that account. `recentRuns` are what earlier runs picked and turned down. `accounts[].recentScenarios` are every scenario made for that account in the last 28 days, in the app or by a run (step 3).
 - One shell command for the saved browser and the older local files:
 
 ```bash
@@ -37,28 +37,41 @@ cat ~/.config/affirun/source-finder.json; echo ---; cat ~/.config/affirun/daily-
 - `source-finder.json` is the saved browser. Missing or without a profile: this run cannot find sources. Still do step 3's carry-overs (they need no browser), then report `브라우저가 정해지지 않았어요. Claude 에서 원본 찾기를 한 번 직접 돌려 브라우저를 골라 주세요.`
 - Which accounts, in this order of precedence:
   1. Numbers or a profile named in the request that started you.
-  2. The app, when `configured` is true: the enabled accounts, in the order listed. Configured with none enabled: end the run with one line, `매일 시나리오에 켠 계정이 없어요`, and the settings link.
+  2. The app, when `configured` is true: the enabled accounts, in the order listed. That order is the run order the user set on the settings page, so never re-sort it (by name, by count, by which account did better yesterday). Configured with none enabled: end the run with one line, `매일 시나리오에 켠 계정이 없어요`, and the settings link.
   3. Only when `configured` is false, or your tool list has no `get_daily_scenario_settings` (an older server): the older local file `daily-scenarios.json` (same fields: `profile`, `instagram`, `count`, `topic`, `avoid`, `referenceAccounts`), and the report ends with one line saying the settings now live in the app (`settingsUrl`).
   4. Neither: one account, the default account profile, `count` 5.
 
-  Several accounts: do steps 2 to 9 per account, in order, and stop taking new topics when the day's scenario cap (`capsToday.scenario` in the overview) is used up.
+  Several accounts: do steps 2 to 9 per account, in that order, one account finished before the next starts, and stop taking new topics when the day's scenario cap (`capsToday.scenario` in the overview) is used up. The accounts after that point get nothing today: name them in the report.
 - The run logs are `recentRuns`, plus the local files under `runs/` from before the app kept them (read the ones from the last 7 days, one `cat` for all). Keep two lists: reels and products already decided (picked or rejected with a lasting reason), and sessions that were found but never became a scenario.
 
 ## 2. Know the account
 
 Call `list_account_profiles` and take the profile the settings name: from the app this is the `accountProfileId`; from the local file it is by id, by name, or the one whose `instagramAccountId` is the account with the file's `instagram` handle in the overview. Settings that name an account you cannot match end the run with one line: never fall back to another account's profile. Only settings that name no account use the profile with `isDefault`. No profiles at all: go on without one and say so in the report.
 
-You need a one-paragraph picture of the account before you can screen anything: what it shows, to whom, what it sends people to. Take it from the settings' `topic` when there is one. Otherwise build it from the profile name, its `contentCategories`, and what the account actually posted: `get_post_performance` for the profile's `instagramAccountId` over 90 days. A profile without an `instagramAccountId` and settings without a `topic` leave you nothing to screen against: use the profile's name and writing guide name as the topic, pick fewer (3), and say in the report that the account's topic was a guess and that it is set under 계정 설명 on the settings page (`settingsUrl`). Note which of its own posts drew comments and DMs: those product types are proven for this audience, and their captions are also your list of what the account already posted.
+You need a one-paragraph picture of the account before you can screen anything: what it shows, to whom, what it sends people to. Take it from the settings' `topic` when there is one. Otherwise build it from the profile name, its `contentCategories`, and what the account actually posted: `get_post_performance` for the profile's `instagramAccountId` over 90 days. A profile without an `instagramAccountId` and settings without a `topic` leave you nothing to screen against: use the profile's name and writing guide name as the topic, pick fewer (3), and say in the report that the account's topic was a guess and that it is set under 계정 설명 on the settings page (`settingsUrl`). Note which of its own posts drew comments and DMs: those product types are proven for this audience. (What the account already posted is step 3's job, over 4 weeks, not 90 days.)
 
 ## 3. What is already done
 
-- `list_source_find_sessions { sinceDays: 30 }`: every reel that already has a session, its product label, and `scenarioJobs`.
-- `list_scenarios { limit: 50 }`: titles of scenarios already made.
-- The account's own post captions from step 2.
+The user's rule: **an account never gets a topic similar to one it already had in the last 4 weeks.** The "done" list is per account, built from:
 
-Together with the run logs this is the "done" list. A topic is done when the same product (not just the same reel) is in it.
+- this account's `recentScenarios` from `get_daily_scenario_settings` (title, concept, Coupang product, source find label): every scenario made for it in the last 28 days, whether a run or the user made it, finished or not. A scenario made without a profile counts for the default profile. When your tool list has no `get_daily_scenario_settings`, or its accounts carry no `recentScenarios` (an older server), use `list_scenarios { limit: 50 }` and keep the ones whose `accountProfileName` is this account's and whose `createdAt` is within 28 days;
+- the account's own posts from the last 28 days: `get_post_performance` for its `instagramAccountId` with `period: "30d"`, captions only. Posts older than that are not done;
+- this account's picks in the run logs (`recentRuns` and the local files) that ended in a scenario;
+- today's picks so far, for this account.
 
-**Carry-overs come first, but they earn their place.** A session from the last 3 days with `readyCount` of 3 or more and no `scenarioJobs` may be a topic an earlier run found footage for and did not finish. It may also be one the user looked at and passed over because the footage was poor, so it goes through step 7's footage bar like any other and is dropped without a word when it fails. Check each against the scenario titles first: a scenario started in the app before 2026-11-28 is not listed in `scenarioJobs`, so a session whose product already has a scenario title is done, not a carry-over. Take the rest straight to step 7 (they already have their videos). Each one counts toward today's `count`, and costs no finding.
+`list_source_find_sessions { sinceDays: 30 }` is not the done list: sessions are not per account. It is where carry-overs come from (below) and what `unused: true` already leaves out.
+
+**Similar is wider than the same product.** A candidate is done when, as the viewer would see it, it is:
+
+- the same product, from any seller, brand, color or size;
+- another product that does the same job for the same trouble (a different magnetic knife holder, a different roll-up entrance mat, another automatic soap dispenser);
+- the same idea or angle on a near product (a second "shop entrance makeover", a second "one gadget instead of three").
+
+It is not done when it only shares a broad category with a done topic (two kitchen tools that do different jobs). When you cannot tell, treat it as done: the user would rather lose a topic than post a repeat. A topic turned down this way is logged as rejected with `why` naming the done item and its date, for example `최근 4주 안에 비슷한 주제: 롤업 알루미늄 매트 (11-20 시나리오)`, and `lasting: false`, because it may come back after 4 weeks.
+
+Other accounts' done lists do not count here: two accounts may post the same topic unless an `avoid` line says otherwise.
+
+**Carry-overs come first, but they earn their place.** A session from the last 3 days with `readyCount` of 3 or more and no `scenarioJobs` may be a topic an earlier run found footage for and did not finish. It may also be one the user looked at and passed over because the footage was poor, so it goes through step 7's footage bar like any other and is dropped without a word when it fails. Check each against this account's done list first, by the similarity rule above: a session whose product (or a similar one) already has a scenario for this account in the last 4 weeks is done, not a carry-over. This also catches sessions whose scenario was started in the app before 2026-11-28, which `scenarioJobs` does not list. Take the rest straight to step 7 (they already have their videos). Each one counts toward today's `count`, and costs no finding.
 
 ## 4. Gather the pool
 
@@ -83,7 +96,7 @@ Keep a reel only when all of these hold:
 1. **It fits the account.** The picture from step 2 decides, not the category tag.
 2. **Its footage exists somewhere else.** These reels are cut from product footage shot by sellers and makers (TikTok, Douyin, RedNote, a maker's Instagram). A reel that is the creator's own face, voice, home or review cannot be sourced: skip it however well it did. Signs it can be sourced: no person talking to camera, a product demonstrated by hands, Chinese or English text on the product or in a corner, the same product on other accounts.
 3. **There is something to send people to, or a reason to follow.** A product that sells on Coupang (the caption points at a link number or "프로필 링크"), a maker's page, or an idea worth saving. A reel with neither a product nor a takeaway gives the account nothing.
-4. **It is not done** (step 3), and no other pick today is the same product type.
+4. **It is not done** (step 3): nothing similar for this account in the last 4 weeks, and nothing similar among today's picks. Check every survivor against the whole done list, not only the titles that look close.
 5. **It is safe to post under the user's name**: no medical or body claims, no counterfeit brands, nothing the `avoid` line names.
 
 Then spread: across product types, and across source accounts (at most two picks from one account). Between two reels that both pass, prefer the one whose footage looks easier to find (`recommend_products` difficulty, a visible watermark handle, an unbranded factory product) because a topic whose footage is not found produces nothing today.
@@ -197,7 +210,7 @@ Save the run first, one `save_daily_scenario_run` per account, so the user sees 
 
 Write `product`, `why`, `checks`, `notes` and `summary` in Korean: this is what the user reads on the page. `why` is the reason it was picked for a finished one and the reason it stopped for one that did not finish. Saving again for the same profile and day replaces that day, so a second run on the same day sends the first run's picks and rejected too (from `recentRuns`). The tool missing or failing: write the same object to `~/.config/affirun/daily-scenarios/runs/<YYYY-MM-DD>.json` (one `mkdir -p`, one file write) and say so in the report.
 
-`lasting: true` is for reasons that will still hold tomorrow (does not fit the account, cannot be sourced, unsafe). A reel rejected only for today's spread is not lasting and may come back.
+`lasting: true` is for reasons that will still hold tomorrow (does not fit the account, cannot be sourced, unsafe). A reel rejected only for today's spread, or because something similar was done in the last 4 weeks, is not lasting and may come back.
 
 Then reply in Korean, short, built for a one-minute check:
 
