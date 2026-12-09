@@ -6,6 +6,7 @@ Give Codex a viral product reel and it does two things in your own browser:
 - **coupang-product-finder**: finds the Coupang product the reel sells (the caption's link number, the account's link page, or Coupang itself).
 - **source-find-queue**: works through the reels you lined up in the app (벤치마킹 > 원본 찾기, "큐에 넣기"), one at a time. Only for accounts that see the queue in the app.
 - **daily-scenarios**: one unattended daily run, from picking about five topics in the breakout feed, through finding source videos for each, to finished AI scenarios you only have to judge. Only for accounts that have scenario autopilot turned on.
+- **link-check**: checks every Coupang product link on your link pages for products that are sold out or no longer sold, replaces a dead link with the same product or the closest one still on sale, and leaves a notice in the app. Only for accounts that have link check turned on.
 
 Both save to your Affirun account (벤치마킹 > 원본 찾기), where you play the videos and start a scenario from them.
 
