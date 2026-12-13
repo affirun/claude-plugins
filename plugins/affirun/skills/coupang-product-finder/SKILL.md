@@ -190,7 +190,7 @@ The response's `missingImages` lists the listings still without a picture (`slot
 
 `node <this skill folder>/report.mjs ./.source-finder/coupang ./.source-finder/coupang/report.html`, then send it with `SendUserFile` (`display: "render"`) when that tool exists; otherwise give the user the file path. Text fields are Korean; the page shows them as they are.
 
-Then offer, do not do: adding it to the user's own link page (the session page has a "내 링크에 추가" button on every listing; from chat it is `create_link` with the clean `productUrl`; with Coupang candidates ask which one, which becomes their own affiliate link) and finding source footage (`source-video-finder`). `create_link` writes to the user's page, so ask first and name the page.
+Then offer, do not do: adding it to the user's own link page (the session page has a "내 링크에 추가" button on every listing; from chat it is `create_link` with the clean `productUrl` and that listing's photo as `imageUrl`, or the link has no picture; several products go into one block with `create_link_collection`; with Coupang candidates ask which one, which becomes their own affiliate link) and finding source footage (`source-video-finder`). `create_link` writes to the user's page, so ask first and name the page.
 
 ## Site notes
 
