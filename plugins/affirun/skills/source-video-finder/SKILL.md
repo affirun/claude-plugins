@@ -1,6 +1,6 @@
 ---
 name: source-video-finder
-description: Find source videos for a product reel on TikTok, Douyin and RedNote in the user's own Chrome, starting from the app's source keywords, verify each one, find the Coupang product the reel sells (the coupang-product-finder skill), and save both to the app as one session (reel, videos, Coupang product, a scenario button), with an HTML page as the fallback. Quick by default (about 5–10 minutes); thorough mode on request. Use when asked to find the source video, find footage or similar product videos for a reel, or "영상 찾아줘" with an Instagram reel link, code, or an affirun breakout reel link.
+description: Find source videos for a product reel on TikTok, Douyin and RedNote in the user's own Chrome, starting from the app's source keywords, verify each one, find the Coupang product the reel sells (the coupang-product-finder skill), and save both to the app as one session (reel, videos, Coupang product, a scenario button), with an HTML page as the fallback. Quick by default (about 5–10 minutes); thorough mode on request. Use when asked to find the source video, find footage or similar product videos for a reel, or "영상 찾아줘" with an Instagram reel link, code, or an affirun breakout reel link. Also when the start is a Douyin video link (a 해외 인기 video): more footage of that product and its Coupang product.
 ---
 
 Affirun users look for the footage behind a viral product reel so they can remake it. Today they open the app's 소스 찾기, take its keywords, and click through each platform by hand. Your job is that clicking and looking, and a page at the end where they can see what you found. The footage is half of what they need; the other half is **the Coupang product to sell**, so every run also finds it (section 3.5) and the session shows both.
@@ -76,6 +76,18 @@ Without that agent type (other clients, an older plugin), or when you are that a
    - **brand text**: crop and zoom the frames that show the box, label or packaging. A readable brand beats every planner query (the planner left out the brand on all four branded reels of the 2026-11-19 batch and called a stencil duster a "printer").
 
 The planner's queries are a start, not the answer: in the 2026-11-19 batch they found the stop line alone on about a third of the reels. Expect to write the winning query yourself from the frames, a brand, or the first results' titles.
+
+### Starting from a Douyin video instead of a reel
+
+The user may hand you a Douyin video (a `douyin.com/video/<id>` or `modal_id=<id>` link, a bare video id, or a video from the app's 해외 인기 page) and ask for more footage of that product and the Coupang product. Then there is no Instagram reel: the Douyin video is the start and is itself footage.
+
+- A `v.douyin.com/…` short link: open it in the browser and use the address it lands on.
+- Run folder `./.source-finder/dy-<id>/`.
+- Instead of `get_reel_source_keywords`, call `list_trend_videos { douyinVideo: <link or id> }`. When the video is in 해외 인기 it returns that one item: `videoUrl` (our copy, use it for `prep.mjs --video`), the Korean title and product (`userContent.titleKo`, `productKo`), `coupangQueries`, and `searchKeywords` (Chinese `text`, English `textEn`, search URLs) as this run's planner queries. `items: []` means it is not in 해외 인기: open the video page, read the title, the account and the product from it, and write the queries yourself. For frames, try `prep.mjs --video` with the page video's address (`document.querySelector('video').currentSrc`); if that download fails, take full-size screenshots of the playing video at four or five moments and read those.
+- Skip "Is it a product reel?" only when the 해외 인기 item is there (it was already judged a product video). Google Lens still runs, but expect only Douyin re-uploads and shops: start on Douyin with the start video's own account (sweep it first, as for a found source), then the other Douyin sellers, then RedNote and TikTok.
+- **Save the start video itself as the first candidate**: `platform: "douyin"`, its `/video/<id>` link, `sameShoot: true`, its tier. That is how the user can pick it for a scenario.
+- Save with `douyinVideo` (the link or id) instead of `mediaId`, on `save_source_finds` and `save_coupang_products` alike. A server that does not know `douyinVideo` (or answers that Douyin starts are not open yet) cannot save this run: make the HTML page and tell the user.
+- The Coupang part has no caption number and no account link page: go straight to the Coupang search step of the coupang-product-finder skill, with `coupangQueries` and the product words as queries.
 
 ### What the footage really shows: do not trust the caption
 

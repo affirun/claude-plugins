@@ -161,7 +161,7 @@ Reply in Korean, short:
 - alternatives under the same number (가성비, other colors), one line each.
 - anything that blocked you (unsupported page, old bio link, number missing, CAPTCHA).
 
-**Save it to the app.** Call the affirun MCP `save_coupang_products` once per reel: `mediaId` (the reel code), `label` (the product in two or three words), `summary` (one Korean line), and `items`, one per product (a list reel has several):
+**Save it to the app.** Call the affirun MCP `save_coupang_products` once per reel: `mediaId` (the reel code; when the run started from a Douyin video rather than a reel, `douyinVideo` with its link or id instead), `label` (the product in two or three words), `summary` (one Korean line), and `items`, one per product (a list reel has several):
 
 - `label`, `outcome` (`number`, `link_page`, `block_only`, `coupang`, `number_model_differs`, `number_wrong`, `sold_elsewhere` for a caption that sends buyers to another shop, `not_found`), `captionNumber`, `blockTitle`, `note` (how it matched, what blocked you), `notChecked`;
 - `product`: the account's linked product (`name`, `price`, `url` = the clean `productUrl`, `option`, `delivery` `rocket`/`seller_rocket`/`none`, `reviews`); `otherUrl` for a block that leads off Coupang; `alternatives` for the other blocks under the number;
